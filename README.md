@@ -1,5 +1,16 @@
 # ComfyUI_RS_NAI_API_Request
 
+> [!WARNING]
+> **Unofficial extension and user responsibility / 비공식 확장 및 사용자 책임 / 非公式拡張機能と利用者の責任**
+>
+> **English** — These nodes are an unofficial ComfyUI extension. NovelAI support covers its own website only. API misuse outside that website is ineligible for a refund. **You are responsible for complying with NovelAI's Terms of Service and for any consequences of using these nodes, including account restrictions, Anlas spent, and charges incurred.** NovelAI's API guidance strongly recommends starting each generation yourself and allows AI-assisted prompt writing when you initiate the generation. Section 9.1.6 restricts automation that disregards service limits or places excessive load on the service.
+>
+> **한국어** — 이 노드는 비공식 ComfyUI 확장입니다. NovelAI의 공식 지원은 자체 웹사이트에 한정되며, 공식 웹사이트 밖에서의 API 오용은 환불 대상에서 제외됩니다. **NovelAI 약관 준수와 이 노드 사용으로 발생하는 불이익(계정 이용 제한, Anlas 소모 및 요금 등)은 사용자의 책임입니다.** NovelAI의 API 지침은 사용자가 개별 생성을 직접 시작할 것을 강하게 권고하며, 직접 실행한다면 AI로 프롬프트를 작성할 수 있다고 안내합니다. 약관 9.1.6조는 서비스 제한을 무시하거나 과도한 부하를 주는 자동화를 제한합니다.
+>
+> **日本語** — このノードは ComfyUI 向けの非公式拡張機能です。NovelAI の公式サポートは自社サイトに限られ、公式サイト外での API の誤用は返金の対象外です。**NovelAI の利用規約の遵守と、このノードの使用に伴う不利益（アカウントの利用制限、Anlas の消費、発生した料金など）は利用者の責任です。** NovelAI の API 利用指針では、利用者が毎回自分で生成を開始することを強く推奨しており、生成を自分で開始する場合は AI によるプロンプト作成の補助が認められています。利用規約の第 9.1.6 項は、サービスの制限を無視する自動化や過度な負荷をかける自動化を制限しています。
+>
+> [NovelAI API usage and automation policy](https://x.com/novelaiofficial/status/2128920652664946779) · [NovelAI Terms of Service (especially §§ 8.1, 9.1.6, and 9.2)](https://novelai.net/terms) · [아카라이브 게시글](https://arca.live/b/aiart/191238108)
+
 ComfyUI custom nodes for **NovelAI Diffusion V5 and earlier models**, supporting text-to-image generation, img2img, inpainting, Vibe Transfer, Precise Reference, multi-character prompts, and prompt-weight conversion. Reference features require a supported model as listed below.
 
 The Detailer can use bbox+SAM, native SEGM masks, or a standard ComfyUI `MASK` from SAM3 or another mask node, and can process multiple regions sequentially. An optional **local PyTorch tagger** automatically matches each region to an original character prompt, preserving its character and series names. Tagger output is used only for matching and is never added to the generation prompt. The tagger requires no ONNX runtime and downloads only the selected model when the loader executes, after the optional dependencies are installed.
