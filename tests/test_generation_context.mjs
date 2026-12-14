@@ -11,13 +11,16 @@ for (const order of [["combined_detailer", "generation_context"], ["generation_c
         const w = { ...widget(name, ""), inputEl: {} };
         node.widgets.push(w); return { widget: w };
     } };
-    for (const file of order) vm.runInNewContext(readFileSync(new URL("../web/context_controls.js", import.meta.url), "utf8").replace(/^export /gm, "") + "\n" + readFileSync(new URL(`../web/${file}.js`, import.meta.url), "utf8").replace(/^import .*;\n/gm, ""), { app, ComfyWidgets });
+    for (const file of order) vm.runInNewContext(["context_controls", "detailer_panel", file].map(module =>
+        readFileSync(new URL(`../web/${module}.js`, import.meta.url), "utf8")
+            .replace(/^import .*;\n/gm, "").replace(/^export /gm, "")).join("\n"), { app, ComfyWidgets });
     for (const name of ["NovelAIGenerator", "NAIImg2ImgNode", "NAIMultiCharacterDetailer"]) {
         class Node {
             constructor() {
                 this.widgets = Object.entries({ prompt: "keep me", model: "NAI Diffusion V5 Full", seed: 222,
                     width: 768, strength: .3, sampler: "k_euler", scheduler: "native", show_advanced: false,
                     limit_opus_free: true, use_context_settings: true }).map(([k, v]) => widget(k, v));
+                if (name === "NAIMultiCharacterDetailer") this.widgets.push(widget("close_up_mode", "off"));
                 this.inputs = [{ name: "nai_context", link: null }]; this.size = [300, 200];
             }
             computeSize() { return [300, 100]; }
@@ -82,6 +85,20 @@ for (const order of [["combined_detailer", "generation_context"], ["generation_c
                     const saved = n.widgets.filter(w => w.serialize !== false).map(w => w.value);
                     n.onConfigure();
                     assert.deepEqual(n.widgets.filter(w => w.serialize !== false).map(w => w.value), saved);
+                    assert.match(get("rs_nai_context_status").value, expected[code]);
+                    for (const mode of ["highest_confidence", "all"]) {
+                        get("close_up_mode").value = mode; get("close_up_mode").callback(mode);
+                        assert.match(get("rs_nai_context_status").value, /Focused Inpainting.*1024.*28/);
+                        assert.equal(get("limit_opus_free").value, true);
+                        get("limit_opus_free").value = false; get("limit_opus_free").callback(false);
+                        assert.match(get("rs_nai_context_status").value, /img2img.*Anlas/);
+                        get("limit_opus_free").value = true; get("limit_opus_free").callback(true);
+                    }
+                    n.inputs.push({ name: "close_up_mode", link: 41 }, { name: "limit_opus_free", link: 42 });
+                    n.onConnectionsChange();
+                    assert.match(get("rs_nai_context_status").value, /(?:실행 시|run time|実行時).*Focused Inpainting.*img2img/);
+                    n.inputs.splice(-2);
+                    get("close_up_mode").value = "off"; get("close_up_mode").callback("off");
                     assert.match(get("rs_nai_context_status").value, expected[code]);
                 }
             }

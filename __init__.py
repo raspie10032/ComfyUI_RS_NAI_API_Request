@@ -47,6 +47,23 @@ for name in ("NovelAIGenerator", "NAIImg2ImgNode", "NAIInpaintNode",
 # Hidden aliases keep saved API prompts and old frontend workflows loadable.
 class NAICombinedFaceDetailerTest(NAIMultiCharacterDetailer):
     DEPRECATED = True
+    RETURN_TYPES = NAIMultiCharacterDetailer.RETURN_TYPES[:3]
+    RETURN_NAMES = NAIMultiCharacterDetailer.RETURN_NAMES[:3]
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        from .close_up import inputs
+        schema = super().INPUT_TYPES()
+        for key in inputs():
+            schema["optional"].pop(key, None)
+        return schema
+
+    def detail(self, *args, **kwargs):
+        kwargs["close_up_mode"] = "off"
+        output = super().detail(*args, **kwargs)
+        if isinstance(output, dict):
+            return {**output, "result": output["result"][:3]}
+        return output[:3]
 
 
 class NAIDetectorCombineLoaderTest(NAIDetectionCombineLoader):

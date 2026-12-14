@@ -5,6 +5,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
+from . import close_up
 from .detector_bundle import DetectionBundle, detection_bundle
 from .diagnostics import notice
 from .generation_context import NAIContext, context_inputs, context_override_inputs, inherit_context, take_context_overrides
@@ -104,20 +105,22 @@ class NAIMultiCharacterDetailer:
             "prefer_brownian": ("BOOLEAN", {"default": False}),
             "variety_boost": ("BOOLEAN", {"default": True}),
             **context_override_inputs(),
+            **close_up.inputs(),
         }}
 
-    RETURN_TYPES = ("IMAGE", "IMAGE", "STRING")
-    RETURN_NAMES = ("image", "mask_visualization", "matching_report")
+    RETURN_TYPES = ("IMAGE", "IMAGE", "STRING", "IMAGE")
+    RETURN_NAMES = ("image", "mask_visualization", "matching_report", "close_up")
     FUNCTION = "detail"
     CATEGORY = "RS_NovelAI_API"
-    DESCRIPTION = "Detect regions, match original character prompts and correct them with NovelAI inpainting. Connect image + detection bundle, and optionally NAI context from T2I or img2img. Fills holes/notches and expands masks by default. Up to 22 characters and 64 regions; quality cannot be guaranteed as the number of processed regions increases. Execution performs correction, with no preview-only mode."
+    DESCRIPTION = "Detect regions, match original character prompts and correct them with NovelAI inpainting. Connect image + detection bundle, and optionally NAI context from T2I or img2img. Fills holes/notches and expands masks by default. Up to 22 characters and 64 regions; quality cannot be guaranteed as the number of processed regions increases. Face close-up returns separate portraits of the highest-confidence face or all selected faces, preserving the original. Each accepted face uses one request."
 
     def detail(self, image, detectors, prompt, negative_prompt, model, strength=0.55, seed=-1,
                show_advanced=False, closing=True, fill_holes=True,
                dilation=8, mask_feather=8, sampler="k_euler", steps=28, cfg_scale=6.0,
                scheduler="karras", threshold=0.3, bbox_threshold=0.3, crop_factor=3.0,
                detail_mode="all", max_regions=5, nai_context=None, use_context_settings=True,
-               context_mode="inherit_all", **options):
+               context_mode="inherit_all", close_up_mode="off", close_up_width=1024,
+               close_up_height=1024, close_up_refine_prompt=True, noise=0.0, **options):
         from .detailer import run_face_detail
         from .errors import user_error
         # Old API graphs may still send this removed prototype setting.
@@ -144,15 +147,24 @@ class NAIMultiCharacterDetailer:
                 options["matching_mode"] = "wd14"
                 notice("Multiple characters in NAI context: automatic character matching requires a connected tagger. / 컨텍스트에 여러 캐릭터가 있어 태거로 원래 캐릭터 프롬프트를 선택합니다. 태거 로더를 연결해 주세요. / 複数キャラクターの選択にはタガーローダーを接続してください。")
         validate_single_image(image)
-        if isinstance(mask_feather, bool) or not isinstance(mask_feather, int) or not 0 <= mask_feather <= 64:
-            raise ValueError("mask_feather must be 0–64 pixels. / 경계 부드러움은 0~64픽셀로 설정해 주세요.")
         if not math.isfinite(crop_factor) or crop_factor < 1:
             raise ValueError("crop_factor must be at least 1. / 크롭 여백은 1 이상으로 설정해 주세요.")
-        detector = RepairedDetector(detectors, closing=closing, fill_holes=fill_holes,
-                                    dilation=dilation, mask_threshold=threshold)
-        return run_face_detail(image, detector, None, None, prompt, negative_prompt, model,
+        if close_up_mode != "off":
+            # Raw SEGM/BBOX preserves detector confidence. Skip SAM, eye detection and mask repair.
+            detector = detectors.segm_detector if detectors.segm_detector is not None else detectors.bbox_detector
+            options["portrait"] = close_up.CloseUp(close_up_mode, close_up_width, close_up_height,
+                                                   close_up_refine_prompt, noise)
+        else:
+            if isinstance(mask_feather, bool) or not isinstance(mask_feather, int) or not 0 <= mask_feather <= 64:
+                raise ValueError("mask_feather must be 0–64 pixels. / 경계 부드러움은 0~64픽셀로 설정해 주세요.")
+            detector = RepairedDetector(detectors, closing=closing, fill_holes=fill_holes,
+                                        dilation=dilation, mask_threshold=threshold)
+        result = run_face_detail(image, detector, None, None, prompt, negative_prompt, model,
             strength, threshold, sampler, steps, cfg_scale, bbox_threshold, 0, crop_factor,
             scheduler, seed, primary_uses_native_mask=True, mask_source="segm",
             eye_bbox_detector=detectors.eye_bbox_detector, preview_only=False,
             detail_mode=detail_mode, max_regions=max_regions, mask_feather=mask_feather,
             nai_context=nai_context if isinstance(nai_context, NAIContext) else None, **options)
+        if len(result) == 3:
+            return (*result, close_up.blocked())
+        return result

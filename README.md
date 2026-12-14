@@ -15,11 +15,19 @@ ComfyUI custom nodes for **NovelAI Diffusion V5 and earlier models**, supporting
 
 The Detailer can use bbox+SAM, native SEGM masks, or a standard ComfyUI `MASK` from SAM3 or another mask node, and can process multiple regions sequentially. An optional **local PyTorch tagger** automatically matches each region to an original character prompt, preserving its character and series names. Tagger output is used only for matching and is never added to the generation prompt. The tagger requires no ONNX runtime and downloads only the selected model when the loader executes, after the optional dependencies are installed.
 
-> Current version: **2.10.0**
+> Current version: **2.10.1**
 
 **Camera control:** [NAI Camera Control / RS Camera Control](docs/camera-control.md) adds smoothly blended camera captions to shared RS/NAI contexts, with an interactive view editor. It supports random views and optional region zoom, rotation and flat-plane perspective. NAI receives view captions and transformed character centers; silhouettes are preserved for local round trips. It does not enforce a 3D camera.
 
 **카메라 시점:** [NAI 카메라 시점 / RS 카메라 시점](docs/camera-control.md)은 NAI·로컬 공통 컨텍스트에 시점 태그를 더합니다. 노드 안에서 방향·높이·거리·랜덤 구도를 조절하고, 영역의 확대·축소·회전·평면 원근 변형을 선택합니다. NAI에는 시점 태그와 변환한 캐릭터 중심 좌표를 보내고 실루엣은 로컬 왕복용으로 보존합니다.
+
+## What's New in 2.10.1
+
+**[Face close-up I2I](docs/multi-character-detailer.md#face-close-up-i2i)** is an optional setting in Multi-Character Detailer. Choose the highest-confidence face or all eligible faces. The original stays on `image` and portraits go to `close_up`. The option is off by default. [Example workflow](examples/multi-character-detailer/NAI_face_close_up.json)
+
+**[얼굴 클로즈업 I2I](docs/multi-character-detailer.md#얼굴-클로즈업-i2i)** 옵션을 멀티 캐릭터 디테일러에 추가했습니다. 검출 신뢰도가 가장 높은 한 명 또는 대상 얼굴 전체를 선택하세요. 원본은 `image`로, 클로즈업은 `close_up`으로 출력합니다. 기본값은 꺼짐입니다.
+
+**[顔のクローズアップI2I](docs/multi-character-detailer.md#顔のクローズアップi2i)** をマルチキャラクターディテーラーに追加しました。検出信頼度が最高の1人または対象の顔すべてを選べます。`image` は元画像、`close_up` は顔ごとの画像を出力します。既定ではオフです。
 
 ## What's New in 2.10.0
 
@@ -425,13 +433,20 @@ Same pipeline as NAI Face Detailer, but `segm_detector` remains the **required**
 
 ### 5c. Multi-Character Detailer and Detection Combine Loader
 
-See the [2.8.0 guide](docs/multi-character-detailer.md) for the combined loader, T2I/I2I context, independent seeds and I2I bypass. The Multi-Character Detailer always corrects eligible regions when executed. The `preview_only` descriptions below apply to the older Face Detailer nodes.
+See the [Multi-Character Detailer guide](docs/multi-character-detailer.md) for the combined loader, T2I/I2I context, independent seeds and I2I bypass. The default `close_up_mode=off` preserves masked inpainting. Only the older Face Detailer nodes offer `preview_only`.
+
+**[Face close-up I2I](docs/multi-character-detailer.md#face-close-up-i2i)** on `NAIMultiCharacterDetailer` generates separate portraits. Set `close_up_mode` to `highest_confidence` for the face with the highest detector confidence, or `all` for up to `max_regions` faces from left to right (default 5). Connect the fourth output, `close_up`, to Preview Image or Save Image. The first output keeps the original. Each accepted face uses one request. **Anlas protection (default) allows only validated Focused Inpainting crops. Turning it off uses ordinary img2img and may cost Anlas.**
+
+**[얼굴 클로즈업 I2I](docs/multi-character-detailer.md#얼굴-클로즈업-i2i)**에서 검출 신뢰도 최고 1명 또는 왼쪽부터 모든 얼굴(기본 최대 5명)을 선택하세요. 첫 번째 출력은 원본이고 네 번째 `close_up` 출력에 얼굴별 이미지가 나옵니다. 얼굴마다 한 번씩 요청합니다. **Anlas 보호가 켜져 있으면(기본값) 조건을 충족한 크롭만 Focused Inpainting으로 처리합니다. 보호를 끄면 일반 img2img를 사용해 Anlas가 소모될 수 있습니다.**
+
+**[顔のクローズアップI2I](docs/multi-character-detailer.md#顔のクローズアップi2i)**では検出信頼度が最高の1人、または左から順にすべての顔（既定で最大5人）を選べます。第1出力は元画像、第4出力の `close_up` が顔ごとの画像です。顔ごとに1回リクエストします。**Anlas保護がオン（既定）の場合は条件を満たすクロップだけをFocused Inpaintingで処理します。オフにすると通常のimg2imgを使うため、Anlasを消費する場合があります。**
 
 ### 5d. Automatic character matching (native PyTorch)
 
 The detailers accept the original `CharacterPromptSelect` output through
-`characterPrompts`. Connect `NAI WD Tagger Loader (PyTorch)` to `tagger`, select
-`detail_mode=all` and `matching_mode=wd14` to process several characters.
+`characterPrompts`. Connect `NAI WD Tagger Loader (PyTorch)` to `tagger` and select
+`matching_mode=wd14`. For multiple characters, use `detail_mode=all` for inpainting
+or `close_up_mode=all` for separate portraits.
 The `wd14` mode and `RS_WD_TAGGER` socket accept all models in the loader's selection menu, preserving existing workflows.
 
 Install the optional dependencies **using the Python environment that runs
@@ -473,18 +488,20 @@ thresholds from captioning examples are not applied before matching. Preview
 matches on your own images when switching models. Ambiguous matches remain skipped.
 
 **Tagger scores are used only to select a character. They never become positive
-or negative prompt text.** Each request combines the Detailer's user-supplied
+or negative prompt text.** Inpainting combines the Detailer's user-supplied
 shared/stage prompt with the selected original character prompt verbatim, and
 combines the corresponding original negatives. Character names, franchise names,
 qualifiers and weights remain in that original text even when the tagger does
 not know the character. Only that selected character is sent; full-image
-character coordinates are not reused for a crop.
+character coordinates are not reused for a crop. Close-up I2I also adapts the
+combined positive prompt to the crop by default. Set `close_up_refine_prompt=False`
+to keep it unchanged.
 
 Keep the Detailer `prompt` input for shared style/detail-stage instructions.
 Keep character identities, their franchise tags and character-specific attributes
 in the original character slots. A single flat prompt containing multiple mixed
 identities is not automatically split or assigned to characters. Tags should use
-Danbooru/NovelAI naming for matching; original strings are preserved for requests.
+Danbooru/NovelAI naming for matching.
 
 | Input | Behavior |
 |---|---|
@@ -493,7 +510,7 @@ Danbooru/NovelAI naming for matching; original strings are preserved for request
 | `match_crop_factor` | Context around each primary bbox for matching; independent of the inpaint `crop_factor`. Default 2.0. |
 | `match_min_score` | Minimum strongest discriminating tag score, default 0.25. This is a heuristic score, not a calibrated identity probability. |
 | `match_min_margin` | Minimum lead over the next character, default 0.08. |
-| `max_regions` | Maximum regions considered for API requests, default 16. Unprocessed regions still retain their mask ownership. |
+| `max_regions` | Maximum regions considered for API requests. Defaults to 16 for the older Face Detailers and 5 for the Multi-Character Detailer. Unprocessed regions retain their mask ownership during inpainting. |
 | `preview_only` | Show numbered detections and automatic matches without reading the API token or making NAI requests. Native SEGM/external masks are shown in `mask_visualization`; the legacy SAM path still previews boxes without running SAM. WD inference/download can still occur. |
 
 Matching ignores shared attributes and common scene/quality tags, reduces the
@@ -523,7 +540,9 @@ Connect `Load Image` to either **NAI Vibe Transfer** or **NAI Precise Reference*
 
 Example API graphs: [Vibe Transfer](workflow_example/vibe_transfer_api.json) and [Precise Reference](workflow_example/precise_reference_api.json). Replace `reference.png` with your input filename. They retain the default `limit_opus_free=True`, which blocks reference requests. To run a reference generation after accepting its Anlas cost, explicitly set the generator's `limit_opus_free` input to `False`.
 
-| Feature | Models | Normal generation / img2img | Inpainting / detailing |
+For face close-ups, use the **img2img** column when Anlas protection is off. With protection on, the detailer blocks all image references. Any connected reference applies to every generated portrait.
+
+| Feature | Models | Normal generation / img2img | Inpainting / masked detailing |
 | :--- | :--- | :--- | :--- |
 | Vibe Transfer | V3 | Supported | Supported |
 | Vibe Transfer | V4 / V4.5 | Supported | Not supported |
@@ -613,7 +632,9 @@ Reference inset generation uses ordinary inpainting and is blocked before token 
 
 **What it does**: For text-to-image, it clamps dimensions and steps, requires an active Opus subscription, and checks NovelAI's V5 allowance immediately before each V5 generation. An unknown response, expired subscription, or V5 allowance below 2% stops the request. V4.5 and older do not need the V5 allowance field. Subscription checks and generation run under one process-local lock, including retries.
 
-Image-to-image and general inpainting use a base image and can cost Anlas even at free-generation dimensions, so they stop before a request when this setting is `True`. Vibe and Precise Reference also stop before token access or reference encoding. With no references connected, Face Detailer is limited to its internally produced Focused Inpainting crops: each request must be smaller than the source image, at most 1,048,576 pixels, at most 28 steps, and exactly one sample. Unsupported payload fields, full-frame crops, reference payloads, and unknown models fail closed. Detailer `preview_only` remains local. Set `limit_opus_free` to `False` only when you intend to allow paid operations or text-to-image outside the free limits. See NovelAI's [Focused Inpainting documentation](https://docs.novelai.net/en/image/inpaint/).
+Ordinary img2img and general inpainting can cost Anlas even at free-generation dimensions, so protection blocks these requests. Vibe and Precise Reference also stop before token access or reference encoding. Protected detailers only use [Focused Inpainting](https://docs.novelai.net/en/image/inpaint/) on crops smaller than the source image. Each request allows one sample, up to 1024 pixels per side and at most 28 steps. Unsupported payload fields, full-frame crops, reference payloads and unknown models stop the request. The older Face Detailers' `preview_only` remains local.
+
+For **Multi-Character Detailer close-ups**, protection redraws the entire selected rectangle and returns a separate portrait. It ignores `noise` and never falls back to ordinary img2img. Set `limit_opus_free=False` only if you accept potentially paid requests.
 
 This is a conservative preflight, not a billing guarantee: NovelAI may change its pricing or usage accounting, and a separate client or ComfyUI process can consume the same allowance after the check. The check does not read or compare your Anlas balance. See NovelAI's [subscription rules](https://docs.novelai.net/en/subscription/) and [V5 usage FAQ](https://docs.novelai.net/en/faq/).
 

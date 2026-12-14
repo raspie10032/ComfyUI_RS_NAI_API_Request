@@ -1,0 +1,905 @@
+{
+  "id": "eb4dc849-e209-4283-8405-083ef9dc2aef",
+  "revision": 0,
+  "last_node_id": 6,
+  "last_link_id": 5,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoadImage",
+      "pos": [
+        20,
+        65
+      ],
+      "size": [
+        385,
+        375
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            1
+          ]
+        },
+        {
+          "name": "MASK",
+          "type": "MASK",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadImage"
+      },
+      "widgets_values": [
+        "01-base.png",
+        "image"
+      ]
+    },
+    {
+      "id": 2,
+      "type": "NAIDetectionCombineLoader",
+      "pos": [
+        20,
+        530
+      ],
+      "size": [
+        390,
+        184
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "face_segm_model",
+          "type": "COMBO",
+          "widget": {
+            "name": "face_segm_model"
+          },
+          "link": null
+        },
+        {
+          "name": "show_optional_models",
+          "shape": 7,
+          "type": "BOOLEAN",
+          "widget": {
+            "name": "show_optional_models"
+          },
+          "link": null
+        },
+        {
+          "name": "sam_model",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "sam_model"
+          },
+          "link": null
+        },
+        {
+          "name": "face_bbox_model",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "face_bbox_model"
+          },
+          "link": null
+        },
+        {
+          "name": "eye_bbox_model",
+          "shape": 7,
+          "type": "COMBO",
+          "widget": {
+            "name": "eye_bbox_model"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "name": "detectors",
+          "type": "NAI_DETECTION_BUNDLE",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAIDetectionCombineLoader"
+      },
+      "widgets_values": [
+        "segm/Anzhc Face seg 640 v2 y8n.pt",
+        false,
+        "OFF",
+        "OFF",
+        "OFF"
+      ],
+      "widgets_values_named": {
+        "face_segm_model": "segm/Anzhc Face seg 640 v2 y8n.pt",
+        "show_optional_models": false,
+        "sam_model": "OFF",
+        "face_bbox_model": "OFF",
+        "eye_bbox_model": "OFF"
+      }
+    },
+    {
+      "id": 3,
+      "type": "NAIMultiCharacterDetailer",
+      "pos": [
+        495,
+        65
+      ],
+      "size": [
+        470,
+        810
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 1
+        },
+        {
+          "name": "detectors",
+          "type": "NAI_DETECTION_BUNDLE,RS_MC_DETECTION_BUNDLE",
+          "link": 2
+        },
+        {
+          "name": "characterPrompts",
+          "type": "LIST,RS_MC_CHARACTER_PIPE,NAI_CONTEXT",
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "tagger",
+          "type": "RS_WD_TAGGER,RS_MC_TAGGER",
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "vibes",
+          "type": "RS_NAI_VIBES",
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "references",
+          "type": "RS_NAI_REFERENCES",
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "nai_context",
+          "type": "NAI_CONTEXT,RS_MC_CHARACTER_PIPE",
+          "link": null,
+          "shape": 7
+        },
+        {
+          "name": "prompt",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "prompt"
+          }
+        },
+        {
+          "name": "negative_prompt",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "negative_prompt"
+          }
+        },
+        {
+          "name": "model",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "model"
+          }
+        },
+        {
+          "name": "strength",
+          "type": "FLOAT",
+          "link": null,
+          "widget": {
+            "name": "strength"
+          }
+        },
+        {
+          "name": "seed",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "seed"
+          }
+        },
+        {
+          "name": "show_advanced",
+          "type": "BOOLEAN",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "show_advanced"
+          }
+        },
+        {
+          "name": "limit_opus_free",
+          "type": "BOOLEAN",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "limit_opus_free"
+          }
+        },
+        {
+          "name": "detail_mode",
+          "type": "COMBO",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "detail_mode"
+          }
+        },
+        {
+          "name": "matching_mode",
+          "type": "COMBO",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "matching_mode"
+          }
+        },
+        {
+          "name": "match_min_score",
+          "type": "FLOAT",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "match_min_score"
+          }
+        },
+        {
+          "name": "match_min_margin",
+          "type": "FLOAT",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "match_min_margin"
+          }
+        },
+        {
+          "name": "match_crop_factor",
+          "type": "FLOAT",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "match_crop_factor"
+          }
+        },
+        {
+          "name": "max_regions",
+          "type": "INT",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "max_regions"
+          }
+        },
+        {
+          "name": "normalize_vibe_strengths",
+          "type": "BOOLEAN",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "normalize_vibe_strengths"
+          }
+        },
+        {
+          "name": "save_format",
+          "type": "COMBO",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "save_format"
+          }
+        },
+        {
+          "name": "webp_quality",
+          "type": "INT",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "webp_quality"
+          }
+        },
+        {
+          "name": "sampler",
+          "type": "COMBO",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "sampler"
+          }
+        },
+        {
+          "name": "steps",
+          "type": "INT",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "steps"
+          }
+        },
+        {
+          "name": "cfg_scale",
+          "type": "FLOAT",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "cfg_scale"
+          }
+        },
+        {
+          "name": "scheduler",
+          "type": "COMBO",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "scheduler"
+          }
+        },
+        {
+          "name": "threshold",
+          "type": "FLOAT",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "threshold"
+          }
+        },
+        {
+          "name": "crop_factor",
+          "type": "FLOAT",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "crop_factor"
+          }
+        },
+        {
+          "name": "bbox_threshold",
+          "type": "FLOAT",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "bbox_threshold"
+          }
+        },
+        {
+          "name": "closing",
+          "type": "BOOLEAN",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "closing"
+          }
+        },
+        {
+          "name": "fill_holes",
+          "type": "BOOLEAN",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "fill_holes"
+          }
+        },
+        {
+          "name": "dilation",
+          "type": "INT",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "dilation"
+          }
+        },
+        {
+          "name": "mask_feather",
+          "type": "INT",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "mask_feather"
+          }
+        },
+        {
+          "name": "request_delay_seconds",
+          "type": "FLOAT",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "request_delay_seconds"
+          }
+        },
+        {
+          "name": "use_context_settings",
+          "type": "BOOLEAN",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "use_context_settings"
+          }
+        },
+        {
+          "name": "cfg_rescale",
+          "type": "FLOAT",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "cfg_rescale"
+          }
+        },
+        {
+          "name": "prefer_brownian",
+          "type": "BOOLEAN",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "prefer_brownian"
+          }
+        },
+        {
+          "name": "variety_boost",
+          "type": "BOOLEAN",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "variety_boost"
+          }
+        },
+        {
+          "name": "context_mode",
+          "type": "COMBO",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "context_mode"
+          }
+        },
+        {
+          "name": "override_prompt",
+          "type": "BOOLEAN",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "override_prompt"
+          }
+        },
+        {
+          "name": "override_negative_prompt",
+          "type": "BOOLEAN",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "override_negative_prompt"
+          }
+        },
+        {
+          "name": "override_model",
+          "type": "BOOLEAN",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "override_model"
+          }
+        },
+        {
+          "name": "override_sampler",
+          "type": "BOOLEAN",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "override_sampler"
+          }
+        },
+        {
+          "name": "override_steps",
+          "type": "BOOLEAN",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "override_steps"
+          }
+        },
+        {
+          "name": "override_cfg_scale",
+          "type": "BOOLEAN",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "override_cfg_scale"
+          }
+        },
+        {
+          "name": "override_scheduler",
+          "type": "BOOLEAN",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "override_scheduler"
+          }
+        },
+        {
+          "name": "override_cfg_rescale",
+          "type": "BOOLEAN",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "override_cfg_rescale"
+          }
+        },
+        {
+          "name": "override_prefer_brownian",
+          "type": "BOOLEAN",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "override_prefer_brownian"
+          }
+        },
+        {
+          "name": "override_variety_boost",
+          "type": "BOOLEAN",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "override_variety_boost"
+          }
+        },
+        {
+          "name": "override_characterPrompts",
+          "type": "BOOLEAN",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "override_characterPrompts"
+          }
+        },
+        {
+          "name": "close_up_mode",
+          "type": "COMBO",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "close_up_mode"
+          }
+        },
+        {
+          "name": "close_up_width",
+          "type": "INT",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "close_up_width"
+          }
+        },
+        {
+          "name": "close_up_height",
+          "type": "INT",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "close_up_height"
+          }
+        },
+        {
+          "name": "close_up_refine_prompt",
+          "type": "BOOLEAN",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "close_up_refine_prompt"
+          }
+        },
+        {
+          "name": "noise",
+          "type": "FLOAT",
+          "link": null,
+          "shape": 7,
+          "widget": {
+            "name": "noise"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "links": [
+            3
+          ]
+        },
+        {
+          "name": "mask_visualization",
+          "type": "IMAGE",
+          "links": null
+        },
+        {
+          "name": "matching_report",
+          "type": "STRING",
+          "links": [
+            5
+          ]
+        },
+        {
+          "name": "close_up",
+          "type": "IMAGE",
+          "links": [
+            4
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "NAIMultiCharacterDetailer"
+      },
+      "widgets_values": [
+        "very aesthetic, detailed eyes, soft lighting, best quality, anime illustration",
+        "lowres, blurry, bad quality, jpeg artifacts, text, watermark, multiple views, duplicate",
+        "NAI Diffusion V5 Full",
+        0.35,
+        42161214,
+        "fixed",
+        false,
+        true,
+        "all",
+        "shared",
+        0.25,
+        0.08,
+        2.0,
+        5,
+        true,
+        "PNG",
+        90,
+        "k_euler_ancestral",
+        28,
+        5.0,
+        "karras",
+        0.3,
+        3.0,
+        0.3,
+        true,
+        true,
+        8,
+        8,
+        0.0,
+        false,
+        0.0,
+        false,
+        true,
+        "inherit_all",
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        "highest_confidence",
+        1024,
+        1024,
+        true,
+        0.0
+      ],
+      "widgets_values_named": {
+        "prompt": "very aesthetic, detailed eyes, soft lighting, best quality, anime illustration",
+        "negative_prompt": "lowres, blurry, bad quality, jpeg artifacts, text, watermark, multiple views, duplicate",
+        "model": "NAI Diffusion V5 Full",
+        "strength": 0.35,
+        "seed": 42161214,
+        "control_after_generate": "fixed",
+        "show_advanced": false,
+        "limit_opus_free": true,
+        "detail_mode": "all",
+        "matching_mode": "shared",
+        "match_min_score": 0.25,
+        "match_min_margin": 0.08,
+        "match_crop_factor": 2.0,
+        "max_regions": 5,
+        "normalize_vibe_strengths": true,
+        "save_format": "PNG",
+        "webp_quality": 90,
+        "sampler": "k_euler_ancestral",
+        "steps": 28,
+        "cfg_scale": 5.0,
+        "scheduler": "karras",
+        "threshold": 0.3,
+        "crop_factor": 3.0,
+        "bbox_threshold": 0.3,
+        "closing": true,
+        "fill_holes": true,
+        "dilation": 8,
+        "mask_feather": 8,
+        "request_delay_seconds": 0.0,
+        "use_context_settings": false,
+        "cfg_rescale": 0.0,
+        "prefer_brownian": false,
+        "variety_boost": true,
+        "context_mode": "inherit_all",
+        "override_prompt": false,
+        "override_negative_prompt": false,
+        "override_model": false,
+        "override_sampler": false,
+        "override_steps": false,
+        "override_cfg_scale": false,
+        "override_scheduler": false,
+        "override_cfg_rescale": false,
+        "override_prefer_brownian": false,
+        "override_variety_boost": false,
+        "override_characterPrompts": false,
+        "close_up_mode": "highest_confidence",
+        "close_up_width": 1024,
+        "close_up_height": 1024,
+        "close_up_refine_prompt": true,
+        "noise": 0.0
+      }
+    },
+    {
+      "id": 4,
+      "type": "PreviewImage",
+      "pos": [
+        1060,
+        65
+      ],
+      "size": [
+        460,
+        280
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "title": "Original · image",
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 3
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "PreviewImage"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 5,
+      "type": "PreviewImage",
+      "pos": [
+        1060,
+        435
+      ],
+      "size": [
+        460,
+        450
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "title": "Face close-up · close_up",
+      "inputs": [
+        {
+          "name": "images",
+          "type": "IMAGE",
+          "link": 4
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "PreviewImage"
+      },
+      "widgets_values": []
+    },
+    {
+      "id": 6,
+      "type": "PreviewAny",
+      "pos": [
+        20,
+        815
+      ],
+      "size": [
+        390,
+        240
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "source",
+          "type": "*",
+          "link": 5
+        }
+      ],
+      "outputs": [
+        {
+          "name": "STRING",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PreviewAny"
+      },
+      "widgets_values": [],
+      "widgets_values_named": {},
+      "title": "Detection and matching report"
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      3,
+      0,
+      "IMAGE"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      1,
+      "NAI_DETECTION_BUNDLE"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      0,
+      "IMAGE"
+    ],
+    [
+      4,
+      3,
+      3,
+      5,
+      0,
+      "IMAGE"
+    ],
+    [
+      5,
+      3,
+      2,
+      6,
+      0,
+      "STRING"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.75,
+      "offset": [
+        50,
+        24
+      ]
+    }
+  },
+  "version": 0.4
+}

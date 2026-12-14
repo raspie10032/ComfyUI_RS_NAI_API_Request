@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Region planning, identity selection and sequential masked inpainting."""
 
+from . import close_up
 from .local_bridge import prepare_characters, nai_pipe_prompts
 from .errors import user_error
 
@@ -273,6 +274,69 @@ def _resolve_mask_source(
     return selected, None, None
 
 
+def _generate_close_ups(image, source, portrait, regions, pending, matches, report,
+                        prompt, negative_prompt, characters, model_id, strength, seed,
+                        sampler, steps, cfg_scale, scheduler, cfg_rescale, prefer_brownian,
+                        variety_boost, limit_opus_free, vibes, references,
+                        normalize_vibe_strengths, save_format, webp_quality):
+    import torch
+    from .close_up_prompt import refine_close_up_prompt
+    from .generators import NovelAIGenerator
+
+    width, height, steps = apply_opus_free_limits(portrait.width, portrait.height, steps, limit_opus_free)
+    action = "infill" if limit_opus_free else "img2img"
+    token = get_nai_token()
+    base_seed = int(np.random.randint(0, 0x7FFFFFFF)) if seed == -1 else int(seed)
+    refs = reference_parameters(model_id, token, vibes, references, normalize_vibe_strengths,
+                                inpainting=limit_opus_free)
+    if limit_opus_free:
+        # Same full-resolution mask convention as the inpainting detailer.
+        control = {"mask": pil_to_base64(Image.new("L", (width, height), 255)),
+                   "add_original_image": True, "inpaintImg2ImgStrength": strength, "noise": 0}
+    else:
+        control = {"strength": strength, "noise": portrait.noise}
+    crops = []
+    for i in pending:
+        if report[i]["status"] != "planned":
+            continue
+        check_interrupted()
+        face = regions[i]
+        positive, negative = selected_prompts(prompt, negative_prompt, characters, matches[i])
+        if portrait.refine_prompt:
+            index = matches[i].character_index
+            positive = refine_close_up_prompt(
+                prompt, face.bbox, face.crop_region,
+                character_prompt=characters[index].prompt if index is not None else "",
+            )
+        pixels = close_up.crop_pixels(source, face, width, height)
+        region_seed = (base_seed + len(crops)) % 2**32
+        parameters = build_common_parameters(
+            width, height, region_seed, sampler, steps, cfg_scale, negative,
+            scheduler=scheduler, cfg_rescale=cfg_rescale, prefer_brownian=prefer_brownian,
+            variety_boost=variety_boost, model_id=model_id)
+        parameters.update(refs)
+        parameters.update(control)
+        parameters["image"] = pil_to_base64(pixels)
+        # Character coordinates refer to the original canvas, not this single face.
+        apply_v4_parameters(parameters, model_id, positive, negative)
+        payload = build_nai_payload(positive, model_id, action, parameters, inpainting=limit_opus_free)
+        check_interrupted()
+        response = post_nai(token, payload, limit_opus_free=limit_opus_free,
+                            allow_opus_focused_inpaint=limit_opus_free)
+        result = png_bytes_to_pil(zip_to_png_bytes(response))
+        if result.size != (width, height):
+            raise user_error("IMAGE_RESPONSE", ValueError, "NAI returned an unexpected close-up size.")
+        report[i].update(status="close_up", seed=region_seed, close_up_index=len(crops) + 1,
+                         sample_size=[width, height], action=action)
+        folder, name = NovelAIGenerator._get_save_path(
+            "NAI_close_up", NovelAIGenerator._get_output_directory(), subfolder="close_up")
+        autosave(result, folder / name, payload=payload, extra={"close_up": report[i]},
+                 save_format=save_format, webp_quality=webp_quality)
+        crops.append(pil_to_tensor(result))
+    return (image, pil_to_tensor(Image.new("RGB", source.size)),
+            json.dumps(report, allow_nan=False), torch.cat(crops))
+
+
 def run_face_detail(
     image,
     primary_detector,
@@ -315,6 +379,7 @@ def run_face_detail(
     prefer_brownian=False,
     variety_boost=True,
     nai_context=None,
+    portrait=None,
 ):
     from .generators import NovelAIGenerator, mask_to_grid_boxes
 
@@ -328,9 +393,12 @@ def run_face_detail(
         )
     if detail_mode not in {"first", "all"} or matching_mode not in {"shared", "wd14"}:
         raise user_error("DETAIL_MODE", ValueError, "Unknown detail or matching mode.")
-    validate_references(get_model_id(model), vibes, references, inpainting=True)
+    inpainting = portrait is None or limit_opus_free
+    if portrait is not None:
+        portrait.validate(limit_opus_free, strength, max_regions, bbox_threshold)
+    validate_references(get_model_id(model), vibes, references, inpainting=inpainting)
     prompt, negative_prompt = nai_pipe_prompts(prompt, negative_prompt, characterPrompts)
-    characters = prepare_characters(get_model_id(model), characterPrompts, inpainting=True)
+    characters = prepare_characters(get_model_id(model), characterPrompts, inpainting=inpainting)
     from .local_bridge import local_record, context_extra
     from .generation_context import NAIContext
     scene_context = nai_context
@@ -360,28 +428,33 @@ def run_face_detail(
         if selected_mask_source == "external_mask"
         else _detect(region_detector, image, bbox_threshold, dilation, crop_factor)
     )
-    # Keep a stable spatial numbering for all-mode and previews; first preserves detector order.
-    if detail_mode == "all":
-        detected.sort(key=lambda s: (_center(s.bbox)[0], _center(s.bbox)[1]))
-    regions = []
-    for seg in detected:
-        values = tuple(seg.bbox) + tuple(seg.crop_region)
-        if not all(np.isfinite(v) for v in values):
-            continue
-        x0, y0, x1, y1 = _crop_box(seg.crop_region, w, h)
-        bx0, by0, bx1, by1 = _crop_box(seg.bbox, w, h)
-        if x1 > x0 and y1 > y0 and bx1 > bx0 and by1 > by0:
-            regions.append(seg)
+    if portrait is not None:
+        regions, pending = close_up.plan(detected, source.size, portrait, crop_factor,
+                                         bbox_threshold, max_regions)
+    else:
+        # Keep a stable spatial numbering for all-mode and previews; first preserves detector order.
+        if detail_mode == "all":
+            detected.sort(key=lambda s: (_center(s.bbox)[0], _center(s.bbox)[1]))
+        regions = []
+        for seg in detected:
+            values = tuple(seg.bbox) + tuple(seg.crop_region)
+            if not all(np.isfinite(v) for v in values):
+                continue
+            x0, y0, x1, y1 = _crop_box(seg.crop_region, w, h)
+            bx0, by0, bx1, by1 = _crop_box(seg.bbox, w, h)
+            if x1 > x0 and y1 > y0 and bx1 > bx0 and by1 > by0:
+                regions.append(seg)
+        # Ownership uses every detection, even when limiting the number of requests.
+        active_count = min(len(regions), 1 if detail_mode == "first" else max_regions)
+        pending = list(range(active_count))
     if not regions:
         notice("No regions detected. Original image returned; no NovelAI request sent.")
         return image, pil_to_tensor(Image.new("RGB", source.size)), json.dumps({"regions": [], "status": "no_detections"})
     native_masks = (
         [_native_crop_mask(seg, _crop_box(seg.crop_region, w, h)) for seg in regions]
-        if selected_mask_source != "sam"
+        if portrait is None and selected_mask_source != "sam"
         else None
     )
-    # Ownership uses every detection, even when limiting the number of requests.
-    active_count = min(len(regions), 1 if detail_mode == "first" else max_regions)
     matches = [
         Match(
             0 if characters and matching_mode == "shared" else None,
@@ -391,7 +464,6 @@ def run_face_detail(
         )
         for _ in regions
     ]
-    pending = list(range(active_count))
     retried = set()
     if matching_mode == "wd14" and pending:
         scores = tagger.score(
@@ -435,11 +507,12 @@ def run_face_detail(
 
     report = []
     for i, (seg, match) in enumerate(zip(regions, matches)):
-        eligible = i < active_count and (
+        eligible = i in pending and (
             matching_mode == "shared" or match.character_index is not None
         )
-        if i >= active_count:
-            explanation = "Not processed: detail_mode=first or max_regions limit."
+        if i not in pending:
+            explanation = ("Not selected by close_up_mode or max_regions." if portrait is not None
+                           else "Not processed: detail_mode=first or max_regions limit.")
         elif matching_mode == "wd14" and match.character_index is None:
             explanation = (
                 f"Score {match.score:.3f} below minimum {match_min_score:.3f}."
@@ -466,6 +539,9 @@ def run_face_detail(
                 **({"mask_repair": seg.repair_report} if hasattr(seg, "repair_report") else {}),
             }
         )
+        if portrait is not None:
+            report[-1].update(detector_confidence=seg.confidence, close_up_mode=portrait.mode,
+                              mask_source="full_crop" if limit_opus_free else "none")
     native_plans = {}
     if native_masks is not None:
         for index, item in enumerate(report):
@@ -480,7 +556,7 @@ def run_face_detail(
             if not item["mask_pixels"]:
                 item["status"] = "empty_mask"
                 item["explanation"] = "No editable pixels after mask threshold and overlap ownership."
-    if matching_mode == "wd14" or any(r["status"] == "skipped" for r in report):
+    if matching_mode == "wd14" or (portrait is None and any(r["status"] == "skipped" for r in report)):
         notice("\n".join(
             f"Region {r['region']} -> character {r['character'] or '?'}: {r['explanation']}"
             for r in report
@@ -521,13 +597,21 @@ def run_face_detail(
         return image, pil_to_tensor(Image.new("RGB", source.size)), json.dumps(report)
 
     if limit_opus_free:
-        for index, item in enumerate(report[:active_count]):
-            if item["status"] != "planned":
+        for index in pending:
+            if report[index]["status"] != "planned":
                 continue
             if _crop_box(regions[index].crop_region, w, h) == (0, 0, w, h):
                 raise user_error("FOCUSED_CROP", RuntimeError,
                     "limit_opus_free requires a focused crop smaller than the source image."
                 )
+
+    if portrait is not None:
+        return _generate_close_ups(
+            image, source, portrait, regions, pending, matches, report,
+            prompt, negative_prompt, characters, get_model_id(model), strength, seed,
+            sampler, steps, cfg_scale, scheduler, cfg_rescale, prefer_brownian,
+            variety_boost, limit_opus_free, vibes, references,
+            normalize_vibe_strengths, save_format, webp_quality)
 
     predictor = None
     secondaries = []

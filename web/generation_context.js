@@ -1,6 +1,7 @@
 import { app } from "../../scripts/app.js";
 import { ComfyWidgets } from "../../scripts/widgets.js";
 import { contextFields, contextControls, contextFieldLabels, contextState, contextWidgetHidden } from "./context_controls.js";
+import { closeUpState } from "./detailer_panel.js";
 
 const consumers = new Set(["NovelAIGenerator", "NAIImg2ImgNode", "NAIMultiCharacterDetailer"]);
 const labels = {
@@ -84,7 +85,8 @@ function update(node, isGenerator) {
         status.value += "\n" + (pipeHelp[locale] ?? pipeHelp.en);
     }
     if (!isGenerator) {
-        status.value = (detailerModes[locale] ?? detailerModes.en) + "\n\n" + status.value;
+        const plan = closeUpState(node, locale)?.hint ?? detailerModes[locale] ?? detailerModes.en;
+        status.value = plan + "\n\n" + status.value;
     }
     node.rsNaiSettingsPanel?.refresh();
     const size = node.computeSize();
@@ -112,7 +114,8 @@ app.registerExtension({
                         button.serialize = false;
                         button.serializeValue = () => undefined;
                     }
-                    for (const name of [...contextControls, "model"]) {
+                    const costControls = nodeData.name === "NAIMultiCharacterDetailer" ? ["close_up_mode", "limit_opus_free"] : [];
+                    for (const name of [...contextControls, "model", ...costControls]) {
                         const mode = this.widgets?.find(w => w.name === name);
                         if (!mode) continue;
                         const callback = mode.callback;

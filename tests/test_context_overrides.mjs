@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const helper = readFileSync(new URL("../web/context_controls.js", import.meta.url), "utf8").replace(/^export /gm, "");
+const helper = ["context_controls", "detailer_panel"].map(file => readFileSync(new URL(`../web/${file}.js`, import.meta.url), "utf8")
+    .replace(/^import .*;\n/gm, "").replace(/^export /gm, "")).join("\n");
 const fields = ["prompt", "negative_prompt", "model", "sampler", "steps", "cfg_scale", "scheduler", "cfg_rescale", "prefer_brownian", "variety_boost", "characterPrompts"];
 for (const order of [["combined_detailer", "generation_context"], ["generation_context", "combined_detailer"]]) {
     for (const locale of ["en", "ko", "ja"]) {

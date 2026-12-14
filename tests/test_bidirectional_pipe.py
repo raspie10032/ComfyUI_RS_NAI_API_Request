@@ -296,7 +296,7 @@ class BidirectionalTests(unittest.TestCase):
         captured = []
         mask = np.zeros((48,64), np.float32); mask[8:32,8:32] = 1
         detector = NS(detect=lambda image, *args, **kw: ((48,64), [NS(bbox=(8,8,32,32), crop_region=(0,0,64,48), cropped_mask=mask)]))
-        def sample(crop, mask, **kw):
+        def sample(crop, mask=None, **kw):
             captured.append(kw)
             return crop, (64,48)
         with temporary_modules({'comfy.samplers': NS(KSampler=NS(SAMPLERS=['euler_ancestral'], SCHEDULERS=['sgm_uniform']))}), patch.object(self.d, '_sample_crop', side_effect=sample):
@@ -453,7 +453,8 @@ class BidirectionalTests(unittest.TestCase):
                    'parameters': {'v4_prompt': {'caption': {'base_caption': 'scene', 'char_captions': [
                        {'char_caption': c.prompt, 'centers': [c.center]} for c in source.characters]}, 'use_coords': True}}}
         path = nai_meta.autosave(self.image, self.root/'22', payload=payload)
-        folders = NS(get_annotated_filepath=lambda _: str(path), get_input_directory=lambda: str(self.root),
+        folders = NS(annotated_filepath=lambda name: (name, None),
+                     get_annotated_filepath=lambda _: str(path), get_input_directory=lambda: str(self.root),
                      get_output_directory=lambda: str(self.root), get_temp_directory=lambda: str(self.root))
         notice = sys.modules[self.package.__name__+'.metadata_notice']
         with temporary_modules({'folder_paths': folders}):

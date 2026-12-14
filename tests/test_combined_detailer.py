@@ -37,7 +37,7 @@ class CombinedTests(unittest.TestCase):
         return NAIMultiCharacterDetailer().detail(**settings)
 
     def test_default_corrects_and_fills_hole_notch_expands_crop(self):
-        _, mask, report = self.run_node(crop_factor=1)
+        _, mask, report, _ = self.run_node(crop_factor=1)
         mask = mask[0,:,:,0].numpy()>0
         self.assertTrue(mask[31,51] and mask[31,21] and mask[6,50])
         self.assertEqual(json.loads(report)[0]['mask_repair']['source'], 'segm')
@@ -48,6 +48,8 @@ class CombinedTests(unittest.TestCase):
         from ComfyUI_RS_NAI_API_Request import NODE_CLASS_MAPPINGS
         legacy = NODE_CLASS_MAPPINGS['NAICombinedFaceDetailerTest']
         self.assertTrue(legacy.DEPRECATED)
+        self.assertEqual(legacy.RETURN_TYPES, ('IMAGE', 'IMAGE', 'STRING'))
+        self.assertEqual(legacy.RETURN_NAMES, ('image', 'mask_visualization', 'matching_report'))
         self.assertNotIn('preview_only', legacy.INPUT_TYPES()['required'])
         for flag in (True, False):
             self.pipeline.post.reset_mock()
@@ -60,8 +62,8 @@ class CombinedTests(unittest.TestCase):
 
     def test_generation_is_nai_infill_and_feather_stays_inside_the_same_preview_mask(self):
         source=torch.full_like(self.pipeline.image,128/255)
-        _, preview, _ = self.run_node(image=source)
-        out, used, report = self.run_node(image=source, preview_only=False)
+        _, preview, _, _ = self.run_node(image=source)
+        out, used, report, _ = self.run_node(image=source, preview_only=False)
         self.assertTrue(torch.equal(preview, used))
         self.assertEqual(self.pipeline.payloads[0]['action'], 'infill')
         self.assertEqual(self.pipeline.payloads[0]['model'], 'nai-diffusion-5-full-inpainting')
@@ -72,15 +74,15 @@ class CombinedTests(unittest.TestCase):
         self.assertEqual(json.loads(report)[0]['status'], 'edited')
 
     def test_holes_and_notches_can_be_toggled_independently(self):
-        _, mask, _=self.run_node(closing=False, fill_holes=True, dilation=0)
+        _, mask, _, _=self.run_node(closing=False, fill_holes=True, dilation=0)
         self.assertEqual(mask[0,31,51,0],1)
         self.assertEqual(mask[0,31,21,0],0)
-        _, mask, _=self.run_node(closing=False, fill_holes=False, dilation=0)
+        _, mask, _, _=self.run_node(closing=False, fill_holes=False, dilation=0)
         np.testing.assert_array_equal(mask[0,:,:,0].numpy()>0,self.mask>0)
 
     def test_no_faces_returns_source_and_no_api(self):
         self.detector.detect.return_value=((64,128),[])
-        out, used, report=self.run_node(preview_only=False)
+        out, used, report, _=self.run_node(preview_only=False)
         self.assertTrue(torch.equal(out,self.pipeline.image))
         self.assertEqual(float(used.max()),0)
         self.assertEqual(json.loads(report)['status'],'no_detections')
@@ -111,7 +113,7 @@ class CombinedTests(unittest.TestCase):
             def predict(inner,**kwargs): return self.mask[None]>0,None,None
         bbox=SimpleNamespace(detect=mock.Mock(return_value=((64,128),[self.seg])))
         with mock.patch.dict(sys.modules,{'segment_anything':SimpleNamespace(SamPredictor=SAM)}):
-            _,mask,report=self.run_node(detectors=DetectionBundle(self.detector,bbox,object()))
+            _,mask,report,_=self.run_node(detectors=DetectionBundle(self.detector,bbox,object()))
         bbox.detect.assert_not_called()
         self.detector.detect.assert_called_once()
         self.assertEqual(json.loads(report)[0]['mask_repair']['source'],'segm')
@@ -181,7 +183,7 @@ class CombinedTests(unittest.TestCase):
                         with self.assertRaisesRegex(ValueError,'SEGM or BBOX'): self.run_node(detectors=bundle)
                         self.detector.detect.assert_not_called(); bbox.detect.assert_not_called()
                         continue
-                    _, mask, report=self.run_node(detectors=bundle,closing=False,fill_holes=False,dilation=0)
+                    _, mask, report, _=self.run_node(detectors=bundle,closing=False,fill_holes=False,dilation=0)
                     face_source='segm' if segm else 'bbox'
                     entry=json.loads(report)[0]
                     self.assertEqual(entry['mask_repair']['face_detector'],face_source)
@@ -195,7 +197,7 @@ class CombinedTests(unittest.TestCase):
 
     def test_bbox_only_generation_uses_nai_and_preserves_outside_mask(self):
         source=torch.full_like(self.pipeline.image,128/255)
-        out,mask,report=self.run_node(image=source,detectors=DetectionBundle(bbox_detector=self.detector),preview_only=False)
+        out,mask,report,_=self.run_node(image=source,detectors=DetectionBundle(bbox_detector=self.detector),preview_only=False)
         self.assertEqual(self.pipeline.payloads[0]['action'],'infill')
         self.assertEqual(json.loads(report)[0]['mask_source'],'bbox')
         self.assertTrue(torch.equal(out[0][mask[0,:,:,0]==0],source[0][mask[0,:,:,0]==0]))

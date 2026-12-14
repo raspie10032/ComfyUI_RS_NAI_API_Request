@@ -1,7 +1,7 @@
 import { app } from "../../scripts/app.js";
 import { ComfyWidgets } from "../../scripts/widgets.js";
 import { contextControls, contextState, contextWidgetHidden } from "./context_controls.js";
-import { addDetailerPanel } from "./detailer_panel.js";
+import { addDetailerPanel, closeUpState } from "./detailer_panel.js";
 
 const modelFields = ["face_segm_model", "face_bbox_model", "sam_model", "eye_bbox_model"];
 const labels = {
@@ -44,7 +44,7 @@ function updateLoader(node, clearProgress = false) {
 
 const targets = {
     NAIDetectionCombineLoader: ["show_optional_models", new Set(["face_segm_model", "face_bbox_model", "sam_model", "show_optional_models"])],
-    NAIMultiCharacterDetailer: ["show_advanced", new Set(["prompt", "negative_prompt", "model", "strength", "seed", "control_after_generate", "show_advanced", "limit_opus_free", "use_context_settings"])],
+    NAIMultiCharacterDetailer: ["show_advanced", new Set(["prompt", "negative_prompt", "model", "strength", "seed", "control_after_generate", "show_advanced", "limit_opus_free", "use_context_settings", "close_up_mode"])],
 };
 
 function update(node, toggle, basic) {
@@ -58,11 +58,13 @@ function update(node, toggle, basic) {
     }
     const expanded = Boolean(node.widgets?.find(w => w.name === toggle)?.value);
     const state = contextState(node);
+    const linked = name => node.inputs?.some(input => input.name === name && input.link != null);
+    const closeUp = closeUpState(node);
     for (const widget of node.widgets ?? []) {
         if (widget.options?.serialize === false) continue;
-        const hide = contextWidgetHidden(widget.name, state) ?? (!basic.has(widget.name) &&
-            (!expanded || (widget.name === "webp_quality" &&
-            node.widgets.find(w => w.name === "save_format")?.value !== "WebP lossy")));
+        const hide = (closeUp && linked(widget.name) ? false : closeUp?.hidden(widget.name)) ?? contextWidgetHidden(widget.name, state)
+            ?? (!basic.has(widget.name) && (!expanded || (widget.name === "webp_quality" &&
+                node.widgets.find(w => w.name === "save_format")?.value !== "WebP lossy")));
         if (hide && !widget.rsNaiDetectionVisible && !widget.type?.startsWith("converted-widget")) {
             widget.rsNaiDetectionVisible = { type: widget.type, computeSize: widget.computeSize, hidden: widget.hidden };
             widget.type = "rs-nai-detection-hidden";

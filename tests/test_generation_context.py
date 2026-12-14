@@ -61,7 +61,7 @@ class ContextTests(unittest.TestCase):
                       prompt="unused manual", negative_prompt="unused negative",
                       model="NAI Diffusion V4.5 Full", seed=789, nai_context=updated,
                       tagger=tagger, preview_only=False, limit_opus_free=False)
-        _, mask, report = NAIMultiCharacterDetailer().detail(**kwargs)
+        _, mask, report, _ = NAIMultiCharacterDetailer().detail(**kwargs)
         self.assertEqual([r["status"] for r in json.loads(report)], ["edited", "edited"])
         self.assertEqual([p["parameters"]["seed"] for p in pipeline.payloads], [789, 790])
         saved_files = list(Path(pipeline.temp.name).rglob('*.png'))
@@ -93,6 +93,33 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(updated.source_seed, 901)
         self.assertEqual(updated.negative_prompt, source.negative_prompt)
         self.assertEqual(updated.model, source.model)
+
+    def test_close_up_inherits_only_matched_identity_and_keeps_local_request_settings(self):
+        _, source, _pipe = self.source(prompt="2girls, full body, soft lighting")
+        pipeline = detailing.PipelineTests()
+        pipeline.setUp()
+        self.addCleanup(pipeline.doCleanups)
+        pipeline.segs[0].confidence, pipeline.segs[1].confidence = .92, .77
+        tagger = SimpleNamespace(score=mock.Mock(return_value=[{"black_hair": .99}]))
+        _, _, report, portraits = NAIMultiCharacterDetailer().detail(
+            image=pipeline.image, detectors=DetectionBundle(bbox_detector=pipeline.detector),
+            prompt="manual", negative_prompt="manual UC", model="NAI Diffusion V4.5 Full",
+            nai_context=source, tagger=tagger, close_up_mode="highest_confidence",
+            close_up_width=512, close_up_height=640, strength=.37, seed=789,
+            context_mode="override_selected", steps=17, override_steps=True, limit_opus_free=False)
+        pipeline.post.assert_called_once()
+        tagger.score.assert_called_once()
+        self.assertEqual(len(tagger.score.call_args.args[0]), 1)
+        self.assertEqual(json.loads(report)[1]["character"], 2)
+        self.assertEqual(tuple(portraits.shape), (1, 640, 512, 3))
+        payload, = pipeline.payloads
+        self.assertEqual(payload["model"], "nai-diffusion-5-full")
+        self.assertEqual(payload["input"], "close-up, face focus, soft lighting, " + source.characters[1].prompt)
+        params = payload["parameters"]
+        self.assertEqual(params["negative_prompt"], source.negative_prompt + ", " + source.characters[1].uc)
+        self.assertEqual(params["v4_prompt"]["caption"]["char_captions"], [])
+        self.assertEqual((params["sampler"], params["steps"], params["strength"]), (source.sampler, 17, .37))
+        self.assertEqual((source.source_seed, source.steps, source.prompt), (123, 24, "2girls, full body, soft lighting"))
 
     def test_detailer_context_toggle_always_corrects_with_selected_settings(self):
         _, source, _pipe = self.source()

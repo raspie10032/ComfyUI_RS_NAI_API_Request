@@ -8,6 +8,11 @@ const replacements = {
 export function migrateDetectionWorkflow(graph) {
     for (const node of graph.nodes ?? []) {
         const replacement = replacements[node.type];
+        // Serialized LiteGraph outputs can replace the current schema on load.
+        if ((replacement ?? node.type) === "NAIMultiCharacterDetailer"
+                && node.outputs?.length === 3 && node.outputs[2]?.name === "matching_report") {
+            node.outputs.push({ name: "close_up", type: "IMAGE", links: [] });
+        }
         if (!replacement) continue;
         if (node.type === "NAICombinedFaceDetailerTest") {
             // The prototype stored seed's control_after_generate before preview_only.

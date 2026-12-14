@@ -47,3 +47,16 @@ assert.equal(named.nodes[0].widgets_values.preview_only, undefined);
 assert.equal(named.nodes[0].widgets_values.limit_opus_free, true);
 assert.equal(named.links[0].target_slot, 0);
 console.log("PASS: legacy preview true/false, seed and Anlas values, converted sockets, nested graphs, object links, idempotent reload");
+
+for (const example of ["NAI_context_normal", "NAI_context_I2I_bypass"]) {
+    const graph = JSON.parse(readFileSync(new URL(`../examples/multi-character-detailer/${example}.json`, import.meta.url)));
+    const node = graph.nodes.find(n => n.type === "NAIMultiCharacterDetailer");
+    const original = structuredClone(node);
+    extension.beforeConfigureGraph(graph);
+    extension.beforeConfigureGraph(graph);
+    assert.deepEqual(node.widgets_values, original.widgets_values);
+    assert.deepEqual(node.outputs.slice(0, 3), original.outputs.slice(0, 3));
+    assert.equal(node.outputs.length, 4);
+    assert.equal(node.outputs[3].name, "close_up");
+    assert.equal(node.outputs[3].type, "IMAGE");
+}

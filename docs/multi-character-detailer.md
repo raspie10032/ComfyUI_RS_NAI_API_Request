@@ -1,6 +1,6 @@
 # NAI Multi-Character Detailer / 멀티 캐릭터 디테일러 / マルチキャラクターディテーラー
 
-Available in **2.8.0**, under `RS_NovelAI_API`. Execution detects regions, matches original character prompts and corrects eligible regions with NovelAI. **There is no preview-only switch.** Outputs: corrected IMAGE, mask visualization IMAGE and matching report STRING.
+Find **NAI Multi-Character Detailer** (`NAIMultiCharacterDetailer`) under `RS_NovelAI_API`. By default, it detects regions, matches character prompts and inpaints eligible regions with NovelAI. [Face close-up I2I](#face-close-up-i2i) generates separate portraits. **There is no preview-only switch.** The original three outputs keep their positions. The fourth output is `close_up` (IMAGE).
 
 **Quality cannot be guaranteed as the number of processed regions increases.**
 
@@ -22,15 +22,15 @@ Available in **2.9.0**. Connect context from **NAI Load Image**, T2I or I2I. The
 
 **English:** On **NAI Image Generator (T2I)**, **NAI Img2Img** and **NAI Multi-Character Detailer**, keep `use_context_settings` ON and set `context_mode` to `override_selected`. Turn on only the `override_*` switches you need, then edit the revealed values. For example, enable `override_steps` and `override_cfg_scale` to change steps/CFG while retaining the original prompts, characters and model. Unchecked fields inherit from context. `inherit_all` restores full inheritance without erasing manual values; context OFF or disconnected uses manual settings. Seeds, dimensions, strength, references and Anlas protection remain local in every mode.
 
-You can replace the common prompt, common negative, model, sampler, steps, CFG, scheduler, CFG rescale, Brownian preference, Variety Boost, or the complete character list. A character-list replacement includes its negatives and positions; with no `characterPrompts` connection it **clears all inherited characters**. Empty text, 0 and OFF are valid replacements. Existing model restrictions still apply: Medium uses its fixed steps/sampler/UC/CFG rescale, and unsupported character/model combinations fail before a request. T2I/I2I's output context records the effective generated settings. The detailer's autosave retains the incoming whole-image context and records changed inpainting settings in the per-region history.
+You can replace the common prompt, common negative, model, sampler, steps, CFG, scheduler, CFG rescale, Brownian preference, Variety Boost, or the complete character list. A character-list replacement includes its negatives and positions; with no `characterPrompts` connection it **clears all inherited characters**. Empty text, 0 and OFF are valid replacements. Existing model restrictions still apply: Medium uses its fixed steps/sampler/UC/CFG rescale, and unsupported character/model combinations fail before a request. T2I/I2I's output context records the effective generated settings. For masked correction, the detailer's autosave retains the incoming whole-image context and records changed inpainting settings in the per-region history.
 
 **한국어:** **NAI 이미지 생성(T2I)·NAI Img2Img·NAI 멀티 캐릭터 디테일러**에서 **컨텍스트 설정 사용 ON → 컨텍스트 파라미터 ‘선택 항목만 변경’**을 고르세요. 바꿀 항목의 **직접 변경** 스위치만 켜고 펼쳐진 값을 수정하면 됩니다. 예를 들어 스텝·CFG만 켜면 프롬프트·캐릭터·모델은 그대로 이어받습니다. 체크를 끄거나 ‘전체 컨텍스트 사용’으로 돌아가도 직접 입력값은 보관됩니다. 컨텍스트 OFF 또는 연결 해제 시에는 수동 설정을 사용합니다. 시드·크기·강도·참조 이미지·Anlas 보호는 항상 각 노드에서 설정합니다.
 
-공통 프롬프트·네거티브·모델·샘플러·스텝·CFG·스케줄러·CFG 리스케일·브라운 운동·다양성 강화·캐릭터 목록을 각각 바꿀 수 있습니다. **캐릭터 목록 교체는 네거티브·좌표를 포함한 전체 교체**이며, 입력 연결이 없으면 기존 캐릭터를 모두 비웁니다. 빈 문장·0·OFF도 실제 변경값입니다. Medium 고정값과 모델별 지원 제한은 계속 적용됩니다. T2I/I2I는 변경 후 실제 적용값을 다음 컨텍스트로 보내며, 디테일러 자동 저장은 들어온 원본 전체 컨텍스트를 유지하고 변경된 보정값을 영역별 이력에 기록합니다.
+공통 프롬프트·네거티브·모델·샘플러·스텝·CFG·스케줄러·CFG 리스케일·브라운 운동·다양성 강화·캐릭터 목록을 각각 바꿀 수 있습니다. **캐릭터 목록 교체는 네거티브·좌표를 포함한 전체 교체**이며, 입력 연결이 없으면 기존 캐릭터를 모두 비웁니다. 빈 문장·0·OFF도 실제 변경값입니다. Medium 고정값과 모델별 지원 제한은 계속 적용됩니다. T2I/I2I는 변경 후 실제 적용값을 다음 컨텍스트로 보내며, 마스크 보정 시 디테일러 자동 저장은 들어온 원본 전체 컨텍스트를 유지하고 변경된 보정값을 영역별 이력에 기록합니다.
 
 **日本語:** **NAI画像生成（T2I）・NAI Img2Img・NAI マルチキャラクターディテーラー**でコンテキスト使用をオンにし、コンテキストのパラメーターを **「選択項目のみ変更」** にします。変更したい項目の手動変更スイッチだけをオンにして、表示された値を編集してください。ステップとCFGだけを選ぶと、プロンプト・キャラクター・モデルは継承されます。「全項目を継承」に戻しても手動値は保持されます。コンテキストをオフまたは切断すると手動設定を使います。シード・サイズ・強度・参照画像・Anlas保護は常に各ノードで設定します。
 
-共通プロンプト・ネガティブ・モデル・サンプラー・ステップ・CFG・スケジューラー・CFGリスケール・ブラウン運動・多様性強化・キャラクター一覧を個別に変更できます。一覧の置換はネガティブと座標も含み、**入力が未接続なら継承したキャラクターをすべて消去**します。空文字・0・OFFも変更値として扱います。Mediumの固定値とモデル別の制限は適用されます。T2I/I2Iは実際に適用した値を次のコンテキストに渡します。ディテーラーの自動保存は入力した画像全体のコンテキストを保持し、補正に使った値を領域ごとの履歴に記録します。
+共通プロンプト・ネガティブ・モデル・サンプラー・ステップ・CFG・スケジューラー・CFGリスケール・ブラウン運動・多様性強化・キャラクター一覧を個別に変更できます。一覧の置換はネガティブと座標も含み、**入力が未接続なら継承したキャラクターをすべて消去**します。空文字・0・OFFも変更値として扱います。Mediumの固定値とモデル別の制限は適用されます。T2I/I2Iは実際に適用した値を次のコンテキストに渡します。マスク補正時のディテーラーの自動保存は入力した画像全体のコンテキストを保持し、補正に使った値を領域ごとの履歴に記録します。
 
 ## English
 
@@ -39,11 +39,30 @@ You can replace the common prompt, common negative, model, sampler, steps, CFG, 
 3. Connect both `image` and `nai_context` from **T2I → I2I → detailer**. Connect character prompts to T2I once and a tagger to the detailer. Multiple characters in context require a tagger: it selects the original prompt and never adds inferred tags to the request.
 4. Adjust strength, seed, maximum regions and Anlas protection on the detailer. Each stage keeps its own seed. Execute to correct, then inspect the resulting mask and report for edited/skipped regions. Ambiguous character matches are skipped.
 
-**Context ON/OFF selects inherited/manual settings. Both paths correct the image.** Context carries effective common/character positive and negative prompts, model, sampler, steps, CFG, scheduler, CFG Rescale, Brownian and Variety settings, including Medium/Opus normalization. Size, strength, noise, detection/matching/masks/crops, Anlas protection, timers and saving remain local. Vibe/Precise images require separate connections.
+**Context ON/OFF selects inherited/manual settings for both modes.** Context carries effective common/character positive and negative prompts, model, sampler, steps, CFG, scheduler, CFG Rescale, Brownian and Variety settings, including Medium/Opus normalization. Size, strength, noise, detection/matching/masks/crops, Anlas protection, timers and saving remain local. Vibe/Precise images require separate connections.
 
 **Bypass I2I** to forward both image and context directly from T2I. Keep both wires connected. Bypass omits the I2I request; Mute is different. IMAGE remains output slot 0 for older workflows.
 
 Up to **22 character prompts / 64 regions**, default **5 regions**. These are configuration limits, not an accuracy guarantee. When changing five characters to three, reduce `character_count` and update the common prompt (`5girls` → `3girls`, `five women` → `three women`). Hidden slots retain editable text but are excluded from requests/context. `max_regions` controls correction regions, not the generated number of people.
+
+### Face close-up I2I
+
+Load the [example workflow](../examples/multi-character-detailer/NAI_face_close_up.json) and select your own image or [01-base.png](../examples/four-character-v5-wd/01-base.png) in **Load Image**. The example enables the highest-confidence mode, strength 0.35 and Anlas protection. Running it sends the selected crop to NovelAI.
+
+Select a face SEGM or BBOX model in the combine loader. In **Correction → Face close-up I2I** (`close_up_mode`), choose how to handle faces that pass `bbox_threshold`.
+
+- `off` (default) keeps masked inpainting on the source image.
+- `highest_confidence` selects one face from all valid detections before WD14 matching. The highest detector confidence wins, with ties going to the leftmost face.
+- `all` considers faces from left to right up to `max_regions` (default 5). Both close-up modes skip ambiguous matches. If the highest-confidence face is ambiguous, the node skips it without trying the next face.
+
+**Each accepted face uses one NovelAI request.** Close-ups ignore `detail_mode` and mask settings.
+
+- **Anlas protection on** (`limit_opus_free=True`, default) redraws the full crop rectangle with [Focused Inpainting](https://docs.novelai.net/en/image/inpaint/). The source crop must be smaller than the original. You can enlarge the output to 1024 px per side. Steps are capped at 28, `noise` is ignored and Vibe/Precise Reference are blocked. The node checks active Opus status and the V5 allowance for V5 requests. A failed check stops generation without switching to ordinary img2img.
+- **Protection off** uses ordinary img2img and **may cost Anlas**.
+
+In **Crop & size**, increase `crop_factor` to include more surroundings. Both `close_up_width` and `close_up_height` default to 1024 px in 64 px increments. Try `strength=0.35` for a gentler edit (default 0.55). Ordinary img2img defaults to `noise=0`. By default, `close_up_refine_prompt=True` adds `close-up, face focus` and filters group and out-of-frame tags from the positive prompt.
+
+Connect **`close_up` → Preview Image** to see the IMAGE batch. Autosaves go to `NAI_autosave/close_up/`. When the mode is off or no portrait is generated, the node blocks the fourth output. In close-up mode, `image` returns the original and `mask_visualization` is blank. The `matching_report` distinguishes the detector's `detector_confidence` from the tagger's character match `score`.
 
 ### Detector selection
 
@@ -83,7 +102,7 @@ Examples have **Anlas protection enabled**: I2I stops at the guard until allowed
 
 ## 한국어
 
-**실행하면 감지 → 캐릭터 매칭 → NAI 보정까지 진행합니다. 미리보기만 실행은 없습니다.** 결과 이미지·마스크·매칭 보고서로 결과와 건너뛴 사유를 확인하세요. **처리수가 많을수록 품질을 보장하지 못합니다.**
+**기본 모드에서는 감지 → 캐릭터 매칭 → NAI 보정까지 진행합니다. 미리보기만 실행은 없습니다.** 결과 이미지·마스크·매칭 보고서로 결과와 건너뛴 사유를 확인하세요. **처리수가 많을수록 품질을 보장하지 못합니다.**
 
 1. 감지에는 Impact Pack/Subpack, 여러 캐릭터 매칭에는 태거 의존성이 필요합니다.
 2. **NAI 감지 모델 콤바인 로더 → NAI 멀티 캐릭터 디테일러**로 연결하세요. 기본 얼굴 SEGM은 없으면 최초 실행 시 다운로드하며 파일명·퍼센트·받은 용량을 표시합니다.
@@ -97,9 +116,28 @@ SEGM 선택 시 BBOX·SAM은 다운로드·로드·추론을 건너뜁니다. SE
 
 시험 워크플로를 열면 이름과 삭제된 미리보기 입력을 이전합니다. 시드·Anlas 보호 등 뒤의 값과 나머지 연결을 유지합니다. **불러오기만으로 실행되지는 않지만, 실행하면 실제 보정합니다.** 예제는 Anlas 보호가 켜져 있으므로 I2I/보정 전에 해당 노드에서 확인하세요. 기존 페이스 디테일러 동작은 유지합니다.
 
+### 얼굴 클로즈업 I2I
+
+[예제 워크플로](../examples/multi-character-detailer/NAI_face_close_up.json)를 열고 **이미지 불러오기**에서 원하는 이미지나 [01-base.png](../examples/four-character-v5-wd/01-base.png)를 선택하세요. 예제에는 검출 신뢰도 최고 1명, 강도 0.35, Anlas 보호 켜짐을 적용했습니다. 실행하면 선택한 크롭을 NovelAI에 전송합니다.
+
+콤바인 로더에서 얼굴 SEGM 또는 BBOX 모델을 선택하고 **보정 → 얼굴 클로즈업 I2I**(`close_up_mode`)를 설정하세요.
+
+- `off`(기본값)는 기존 마스크 보정을 유지합니다.
+- `highest_confidence`는 WD14 매칭 전에 `bbox_threshold`를 통과한 모든 유효한 얼굴 중 검출 신뢰도가 가장 높은 한 명을 고릅니다. 동점이면 왼쪽 얼굴을 우선합니다.
+- `all`은 왼쪽부터 `max_regions`개(기본 5개)까지 처리합니다. 두 모드 모두 매칭이 불확실하면 건너뜁니다. 한 명만 선택한 경우 매칭에 실패해도 다음 후보를 시도하지 않습니다.
+
+**매칭을 통과한 얼굴마다 NovelAI에 한 번씩 요청합니다.** 클로즈업에서는 `detail_mode`와 마스크 설정을 사용하지 않습니다.
+
+- **Anlas 보호 켜짐**(`limit_opus_free=True`, 기본값)에서는 [Focused Inpainting](https://docs.novelai.net/en/image/inpaint/)으로 잘라낸 사각형 전체를 다시 그립니다. 크롭은 원본보다 작아야 하며 출력은 가로·세로 각각 최대 1024픽셀까지 키울 수 있습니다. 28스텝을 넘으면 28로 낮춥니다. `noise`는 무시하고 Vibe/Precise Reference는 차단합니다. Opus 구독 상태와 V5 사용 시 남은 할당량을 확인합니다. 조건을 충족하지 못하면 일반 img2img로 전환하지 않고 중단합니다.
+- **보호를 끄면** 일반 img2img를 사용하며 **Anlas가 소모될 수 있습니다.**
+
+**크롭·출력 크기**에서 `crop_factor`를 높이면 주변이 더 넓게 들어옵니다. `close_up_width`와 `close_up_height`는 기본 1024×1024이며 64픽셀씩 조절합니다. 원본에 가깝게 유지하려면 강도를 기본값 0.55에서 `strength=0.35`로 낮춰 보세요. 일반 img2img의 노이즈 기본값은 `noise=0`입니다. 기본으로 켜진 `close_up_refine_prompt`는 긍정 프롬프트 앞에 `close-up, face focus`를 붙이고 단체 구도나 크롭 밖 대상을 지시하는 태그를 정리합니다.
+
+**네 번째 `close_up` 출력을 이미지 미리보기에 연결**하면 얼굴별 IMAGE 배치를 볼 수 있습니다. 자동 저장 위치는 `NAI_autosave/close_up/`입니다. 클로즈업을 끄거나 생성 결과가 없으면 이 출력은 차단됩니다. 클로즈업 모드에서 `image`는 원본, `mask_visualization`은 빈 마스크입니다. `matching_report`의 `detector_confidence`는 검출 신뢰도이며 `score`는 태거의 캐릭터 매칭 점수입니다.
+
 ## 日本語
 
-**実行すると検出 → キャラクター照合 → NAI補正を行います。「プレビューのみ」はありません。** 結果画像・マスク・照合レポートを出力します。**処理領域数が増えるほど品質は保証できません。**
+**既定では検出 → キャラクター照合 → NAI補正を行います。「プレビューのみ」はありません。** 結果画像・マスク・照合レポートを出力します。**処理領域数が増えるほど品質は保証できません。**
 
 1. 検出にはImpact Pack/Subpack、複数キャラクターの照合にはタガーの依存関係が必要です。
 2. **NAI検出モデル結合ローダー → NAIマルチキャラクターディテーラー**へ接続します。既定の顔SEGMがなければ初回実行でダウンロードし、ファイル名・進捗率・受信量を表示します。
@@ -112,3 +150,22 @@ SEGM選択時はBBOX/SAMのダウンロード・ロード・推論を省略し�
 既定は穴・凹み補修 → 8ピクセル拡張 → 境界のぼかしです。折りたたんだ設定も有効です。最大22キャラクター・64領域、既定5領域。人数を減らすときはキャラクター数と**共通プロンプトの人数表現も**変更します。非表示スロットは保存されますがリクエストには含みません。
 
 試験版の名前と削除されたプレビュー入力は読み込み時に移行し、シード・Anlas保護などの値と残りの接続を維持します。**読み込みだけでは実行しませんが、実行時は実際に補正します。** サンプルはAnlas保護が有効です。I2I・補正の前に該当ノードで確認してください。従来のFace Detailerは既存動作を維持します。
+
+### 顔のクローズアップI2I
+
+[サンプルワークフロー](../examples/multi-character-detailer/NAI_face_close_up.json) を開き、**画像を読み込む** で手元の画像または [01-base.png](../examples/four-character-v5-wd/01-base.png) を選びます。サンプルでは検出信頼度が最高の1人を選び、強度を0.35、Anlas保護をオンに設定しています。実行すると選択した切り抜きをNovelAIに送信します。
+
+結合ローダーで顔のSEGMまたはBBOXモデルを選び、**補正 → 顔のクローズアップI2I**（`close_up_mode`）を設定します。
+
+- `off`（既定）は従来のマスク補正を行います。
+- `highest_confidence` はWD14照合の前に、`bbox_threshold` を満たす有効な顔すべてから検出信頼度が最高の1人を選びます。同点なら左側の顔を優先します。
+- `all` は左から順に `max_regions` 件（既定5件）まで処理します。どちらのモードも照合が曖昧な顔をスキップします。最高信頼度の顔が曖昧な場合も次点の顔には切り替えません。
+
+**照合を通過した顔ごとにNovelAIへ1回リクエストします。** クローズアップでは `detail_mode` とマスク設定は適用されません。
+
+- **Anlas保護オン**（`limit_opus_free=True`、既定）では [Focused Inpainting](https://docs.novelai.net/en/image/inpaint/) で切り抜いた矩形全体を描き直します。切り抜き範囲は元画像より小さくする必要があります。出力は縦横それぞれ最大1024pxまで拡大できます。28ステップを超えると28に制限されます。`noise` は無視され、VibeとPrecise Referenceはブロックされます。Opusの契約状況と、V5使用時は残りの利用枠も確認します。条件を満たさない場合は通常のimg2imgに切り替えずに停止します。
+- **保護オフ**では通常のimg2imgを使うため、**Anlasを消費する場合があります。**
+
+**クロップと出力サイズ**で `crop_factor` を上げると周囲を広く含めます。`close_up_width` と `close_up_height` は既定で1024×1024、64px単位で調整できます。元画像に近づけたい場合は強度を既定の0.55から `strength=0.35` に下げてみてください。通常のimg2imgでは `noise=0` が既定です。`close_up_refine_prompt`（既定オン）はポジティブプロンプトの先頭に `close-up, face focus` を追加し、集合写真や画面外の対象を指定するタグを整理します。
+
+**第4出力の `close_up` を画像プレビューに接続**すると、顔ごとのIMAGEバッチを確認できます。自動保存先は `NAI_autosave/close_up/` です。オフの場合や生成結果がない場合はこの出力がブロックされます。クローズアップ時の `image` は元画像、`mask_visualization` は空のマスクです。`matching_report` の `detector_confidence` は検出信頼度、`score` はタガーのキャラクター照合スコアです。
