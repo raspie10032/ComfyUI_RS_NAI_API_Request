@@ -1,5 +1,6 @@
 // UI controls proxy the original widgets. Never reorder or replace serialized inputs.
 import { contextFields, contextState } from "./context_controls.js";
+import { api } from "../../scripts/api.js";
 
 const copy = {
     ko: {
@@ -93,6 +94,63 @@ const detailerPages = [
     ["save_format", "webp_quality", "request_delay_seconds"],
 ];
 const statusFields = ["rs_nai_context_status", "rs_nai_notice", "rs_nai_parameters"];
+
+const balanceLabels = {
+    ko: ["잔량 확인", "조회 중…", "조회 실패 · 다시 시도", "기본", "유료 부스트", "무료(구독)", "유료(구매)"],
+    en: ["Check balance", "Checking…", "Unavailable · retry", "Base", "Paid boost", "Included", "Purchased"],
+    ja: ["残量確認", "確認中…", "取得失敗・再試行", "基本", "有料ブースト", "無料(契約分)", "有料(購入分)"],
+};
+
+function addBalance(node, header) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "rs-balance";
+    const output = document.createElement("div");
+    output.setAttribute("role", "status");
+    output.className = "rs-balance-values";
+    header.append(button, output);
+
+    let lang, data, checked, busy = false, failed = false, pending = false;
+    function render() {
+        const [label, loading, retry, base, boost, included, purchased] = balanceLabels[lang] ?? balanceLabels.en;
+        button.disabled = busy;
+        button.textContent = busy ? loading : failed ? retry : checked ? `↻ ${label} · ${checked}` : label;
+        const value = (n, unit = "") => n == null ? "—" : n.toLocaleString(lang) + unit;
+        output.textContent = !data ? "" :
+            `V5   ${base} ${value(data.base, "%")}   ·   ${boost} ${value(data.boost, "%")}\n` +
+            `Anlas   ${included} ${value(data.included)}   ·   ${purchased} ${value(data.purchased)}`;
+    }
+    async function check() {
+        if (busy) { pending = true; return; }
+        busy = true;
+        render();
+        try {
+            const response = await api.fetchApi("/rs_nai/balance", { cache: "no-store" });
+            if (!response.ok) throw new Error();
+            data = await response.json();
+            checked = new Date().toLocaleTimeString();
+            failed = false;
+        } catch {
+            data = checked = null;
+            failed = true;
+        } finally {
+            busy = false;
+            render();
+            if (pending) { pending = false; await check(); }
+        }
+    }
+    button.addEventListener("click", check);
+    const executed = node.onExecuted;
+    node.onExecuted = function (...args) {
+        const result = executed?.apply(this, args);
+        if (checked || busy) void check();
+        return result;
+    };
+    return locale => {
+        if (lang !== locale) { lang = locale; render(); }
+    };
+}
+
 export function addDetailerPanel(node, app, nodeData) {
     return addSettingsPanel(node, app, nodeData);
 }
@@ -127,6 +185,8 @@ export function addSettingsPanel(node, app, nodeData, spec = {}) {
         .rs-nai-detailer-panel .rs-tabs[hidden] {display:none;}
         .rs-nai-detailer-panel button {font:inherit;cursor:pointer;padding:7px 9px;border-radius:7px;border:1px solid transparent;background:transparent;color:inherit;}
         .rs-nai-detailer-panel button[aria-selected=true] {background:#6fa4e52b;color:#a4cbff;border-color:#6fa4e566;}
+        .rs-nai-detailer-panel button.rs-balance {margin-top:6px;padding:3px 8px;color:#a4cbff;background:#6fa4e51c;border-color:#6fa4e566;}
+        .rs-nai-detailer-panel .rs-balance-values {white-space:pre-wrap;font-variant-numeric:tabular-nums;line-height:1.7;}
         .rs-nai-detailer-panel button:focus-visible,.rs-nai-detailer-panel input:focus-visible,.rs-nai-detailer-panel select:focus-visible,.rs-nai-detailer-panel textarea:focus-visible {outline:2px solid #92bfff;outline-offset:2px;}
         .rs-nai-detailer-panel .rs-hint {padding:10px 0 12px;color:inherit;opacity:.75;}
         .rs-nai-detailer-panel .rs-row {display:grid;grid-template-columns:minmax(100px,1fr) minmax(120px,1.25fr);align-items:center;gap:9px;border-top:1px solid #70809922;padding:8px 0;}
@@ -143,6 +203,7 @@ export function addSettingsPanel(node, app, nodeData, spec = {}) {
     root.append(style);
     const header = document.createElement("div"), title = document.createElement("div"), subtitle = document.createElement("div");
     title.className = "rs-title"; subtitle.className = "rs-muted"; header.append(title, subtitle);
+    const balance = get("limit_opus_free") ? addBalance(node, header) : null;
     const chips = document.createElement("div"); chips.className = "rs-chips";
     const waiting = document.createElement("div"); waiting.setAttribute("role", "status");
     const nav = document.createElement("div"); nav.className = "rs-tabs"; nav.setAttribute("role", "tablist");
@@ -329,6 +390,7 @@ export function addSettingsPanel(node, app, nodeData, spec = {}) {
             if (w.inputEl) w.inputEl.hidden = true;
             if (w.element) w.element.hidden = true;
         }
+        balance?.(lang);
         title.textContent = text.title; subtitle.textContent = text.subtitle;
         nav.hidden = pages.length === 1; subtitle.hidden = pages.length === 1;
         waiting.textContent = get("rs_nai_request_wait")?.value ?? "";

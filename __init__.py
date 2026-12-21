@@ -5,6 +5,7 @@ from .generators import NODE_CLASS_MAPPINGS as GENERATOR_MAPPINGS, NODE_DISPLAY_
 from .converters import CONVERTER_NODE_CLASS_MAPPINGS, CONVERTER_NODE_DISPLAY_NAME_MAPPINGS
 from .diagnostics import node_notices
 from .request_delay import node_request_delay
+from .balance import register_balance
 from .inset import NODE_CLASS_MAPPINGS as INSET_MAPPINGS, NODE_DISPLAY_NAME_MAPPINGS as INSET_DISPLAY_MAPPINGS
 from .assets import NODE_CLASS_MAPPINGS as ASSET_MAPPINGS, NODE_DISPLAY_NAME_MAPPINGS as ASSET_DISPLAY_MAPPINGS
 
@@ -78,6 +79,8 @@ NODE_DISPLAY_NAME_MAPPINGS.update({
     "NAICombinedFaceDetailerTest": "NAI Multi-Character Detailer",
     "NAIDetectorCombineLoaderTest": "NAI Detection Combine Loader",
 })
+
+register_balance()
 
 WEB_DIRECTORY = "./web"
 

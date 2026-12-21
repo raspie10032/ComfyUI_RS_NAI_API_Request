@@ -1,5 +1,7 @@
 # In-node controls / 노드 내부 설정 / ノード内設定
 
+생성 노드와 디테일러 패널 상단의 **잔량 확인**을 누르면 V5 기본 잔량과 유료 부스트를 각각 %로, 구독 지급분과 구매분 Anlas를 각각 수량으로 표시합니다. 처음 조회한 뒤에는 해당 노드 실행 결과를 받을 때 갱신합니다. 워크플로를 다시 열면 버튼을 다시 눌러 주세요. 서버 계정의 잔량은 이 ComfyUI에 접근할 수 있는 사용자에게 보입니다. 무료 보호 설정은 그대로 적용됩니다.
+
 The panel edits the node's original widgets, including their original callbacks. It never replaces server inputs or changes their order. Panel state is stored in node properties; the panel and reports do not serialize as API inputs. Values on other tabs still apply.
 
 Each tab/card settings panel has a native **View: Panel → Classic widgets** button outside the panel. Click it again to return to the panel. The default is Panel; the selection is saved per node in the workflow (`properties.rsNaiInterfaceMode`) without adding API parameters or positional widget values. Classic mode collapses the DOM panel's layout space and restores the original widgets, including context inheritance, optional/advanced controls, and conditional WebP quality. Values, links, and the selected panel tab survive the switch.
