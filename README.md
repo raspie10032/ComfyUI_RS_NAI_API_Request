@@ -15,11 +15,19 @@ ComfyUI custom nodes for **NovelAI Diffusion V5 and earlier models**, supporting
 
 The Detailer can use bbox+SAM, native SEGM masks, or a standard ComfyUI `MASK` from SAM3 or another mask node, and can process multiple regions sequentially. An optional **local PyTorch tagger** automatically matches each region to an original character prompt, preserving its character and series names. Tagger output is used only for matching and is never added to the generation prompt. The tagger requires no ONNX runtime and downloads only the selected model when the loader executes, after the optional dependencies are installed.
 
-> Current version: **2.10.1**
+> Current version: **2.10.2**
 
 **Camera control:** [NAI Camera Control / RS Camera Control](docs/camera-control.md) adds smoothly blended camera captions to shared RS/NAI contexts, with an interactive view editor. It supports random views and optional region zoom, rotation and flat-plane perspective. NAI receives view captions and transformed character centers; silhouettes are preserved for local round trips. It does not enforce a 3D camera.
 
 **카메라 시점:** [NAI 카메라 시점 / RS 카메라 시점](docs/camera-control.md)은 NAI·로컬 공통 컨텍스트에 시점 태그를 더합니다. 노드 안에서 방향·높이·거리·랜덤 구도를 조절하고, 영역의 확대·축소·회전·평면 원근 변형을 선택합니다. NAI에는 시점 태그와 변환한 캐릭터 중심 좌표를 보내고 실루엣은 로컬 왕복용으로 보존합니다.
+
+## What's New in 2.10.2
+
+Use **Check balance** in generation and detailer panels to see V5 base and paid boost percentages, plus included and purchased Anlas. After the first check, balances refresh when that node returns a result. Check again after reopening the workflow. Anyone with access to this ComfyUI instance can see the server account’s balances.
+
+생성·디테일러 패널에서 **잔량 확인**을 누르면 V5 기본 할당량과 유료 부스트 잔량을 각각 퍼센트로, 구독 지급분과 구매분 Anlas를 각각 수량으로 볼 수 있습니다. 첫 조회 후 해당 노드가 결과를 반환할 때마다 갱신됩니다. 워크플로를 다시 열면 버튼을 다시 눌러 주세요. 이 ComfyUI에 접근할 수 있는 사용자에게 서버 계정의 잔량이 표시됩니다.
+
+生成・ディテーラーのパネルで **残量確認** を押すと、V5の基本枠と有料ブーストの残量（%）、契約分と購入分のAnlas残高を個別に確認できます。初回確認後はそのノードが結果を返すたびに更新されます。ワークフローを開き直したら再度ボタンを押してください。このComfyUIにアクセスできるユーザーはサーバーアカウントの残高を確認できます。
 
 ## What's New in 2.10.1
 
